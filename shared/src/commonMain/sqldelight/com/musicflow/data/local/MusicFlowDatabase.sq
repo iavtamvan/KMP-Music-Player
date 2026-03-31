@@ -1,0 +1,110 @@
+-- Play History
+CREATE TABLE PlayHistory (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    videoId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    thumbnailUrl TEXT NOT NULL,
+    duration INTEGER NOT NULL DEFAULT 0,
+    playedAt INTEGER NOT NULL
+);
+
+CREATE INDEX idx_history_videoId ON PlayHistory(videoId);
+CREATE INDEX idx_history_playedAt ON PlayHistory(playedAt DESC);
+
+getRecentHistory:
+SELECT * FROM PlayHistory ORDER BY playedAt DESC LIMIT :limit;
+
+getMostPlayed:
+SELECT videoId, title, artist, thumbnailUrl, duration, COUNT(*) AS playCount
+FROM PlayHistory
+GROUP BY videoId
+ORDER BY playCount DESC
+LIMIT :limit;
+
+insertHistory:
+INSERT INTO PlayHistory(videoId, title, artist, thumbnailUrl, duration, playedAt)
+VALUES (?, ?, ?, ?, ?, ?);
+
+clearHistory:
+DELETE FROM PlayHistory;
+
+deleteHistoryById:
+DELETE FROM PlayHistory WHERE id = ?;
+
+-- Playlists
+CREATE TABLE Playlist (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    coverUrl TEXT NOT NULL DEFAULT '',
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    songCount INTEGER NOT NULL DEFAULT 0
+);
+
+getAllPlaylists:
+SELECT * FROM Playlist ORDER BY updatedAt DESC;
+
+getPlaylistById:
+SELECT * FROM Playlist WHERE id = ?;
+
+insertPlaylist:
+INSERT INTO Playlist(name, description, coverUrl, createdAt, updatedAt, songCount)
+VALUES (?, ?, '', ?, ?, 0);
+
+deletePlaylist:
+DELETE FROM Playlist WHERE id = ?;
+
+updatePlaylistCount:
+UPDATE Playlist SET songCount = ?, updatedAt = ? WHERE id = ?;
+
+-- Playlist Songs
+CREATE TABLE PlaylistSong (
+    playlistId INTEGER NOT NULL,
+    videoId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    thumbnailUrl TEXT NOT NULL,
+    duration INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0,
+    addedAt INTEGER NOT NULL,
+    PRIMARY KEY (playlistId, videoId),
+    FOREIGN KEY (playlistId) REFERENCES Playlist(id) ON DELETE CASCADE
+);
+
+getPlaylistSongs:
+SELECT * FROM PlaylistSong WHERE playlistId = ? ORDER BY position ASC;
+
+insertPlaylistSong:
+INSERT OR REPLACE INTO PlaylistSong(playlistId, videoId, title, artist, thumbnailUrl, duration, position, addedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+removePlaylistSong:
+DELETE FROM PlaylistSong WHERE playlistId = ? AND videoId = ?;
+
+getPlaylistSongCount:
+SELECT COUNT(*) FROM PlaylistSong WHERE playlistId = ?;
+
+-- Favorites
+CREATE TABLE Favorite (
+    videoId TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    thumbnailUrl TEXT NOT NULL,
+    duration INTEGER NOT NULL DEFAULT 0,
+    favoritedAt INTEGER NOT NULL
+);
+
+getAllFavorites:
+SELECT * FROM Favorite ORDER BY favoritedAt DESC;
+
+isFavorite:
+SELECT COUNT(*) FROM Favorite WHERE videoId = ?;
+
+insertFavorite:
+INSERT OR REPLACE INTO Favorite(videoId, title, artist, thumbnailUrl, duration, favoritedAt)
+VALUES (?, ?, ?, ?, ?, ?);
+
+removeFavorite:
+DELETE FROM Favorite WHERE videoId = ?;

@@ -1,0 +1,4 @@
+TEAM_ID = 
+BUNDLE_ID = com.musicflow.app
+APP_NAME = MusicFlow
+KOTLIN_FRAMEWORK_BUILD_TYPE = debug
